@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<!-- GREEN PHONE EDIT: Shop Stumbler, built on the Vercel Stumbler shell. Stumbles live itch.io and Gumroad listings by any parameters. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#e7e2d4" />
+<title>Shop Stumbler</title>
+<style>
+  :root { --paper:#e7e2d4; --panel:#efebdf; --ink:#2a2620; --dim:#857c69;
+          --rule:#b3ab96; --red:#b23a2b; --red2:#8c2c20; --green:#3f7d52;
+          --brown:#6c5f49; --brown2:#4f4636; }
+  * { box-sizing:border-box; }
+  html { background:#e7e2d4; }
+  body { margin:0 auto; min-height:100dvh; max-width:520px; background:var(--paper);
+    color:var(--ink); font-family:ui-monospace,"Share Tech Mono","JetBrains Mono",monospace;
+    padding:18px 14px 32px; -webkit-text-size-adjust:100%; }
+  h1 { font-size:15px; letter-spacing:.22em; margin:0; text-align:center; color:var(--ink); font-weight:700; }
+  h1::before { content:"[ "; color:var(--red); }
+  h1::after { content:" ]"; color:var(--red); }
+  h1 b { color:var(--red); -webkit-text-fill-color:currentColor; }
+  .hud { display:flex; justify-content:space-between; gap:8px; margin:9px 0 10px; padding:5px 2px;
+    font-size:10px; letter-spacing:.1em; color:var(--dim);
+    border-top:1px dashed var(--rule); border-bottom:1px dashed var(--rule); }
+  .hud b { color:var(--red); font-weight:700; }
+
+  .tabs { display:flex; gap:6px; margin-bottom:8px; }
+  .tab { flex:1; font-family:inherit; font-weight:700; font-size:10px;
+    letter-spacing:.02em; padding:10px 3px; border-radius:2px; cursor:pointer;
+    white-space:nowrap; border:1.5px solid var(--rule); background:var(--panel); color:var(--dim);
+    -webkit-tap-highlight-color:transparent; }
+  .tab.active { background:var(--red); color:var(--paper); border-color:var(--red2); }
+  .tab.active::before { content:">"; margin-right:3px; }
+  .tab.active::after { content:"<"; margin-left:3px; }
+  .pos { text-align:center; font-size:10px; letter-spacing:.1em; color:var(--dim);
+    margin:0 0 12px; min-height:13px; }
+
+  .url { width:100%; text-align:left; font-size:13px; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:13px 12px; margin-bottom:12px; font-family:inherit; }
+  .url::placeholder { color:var(--dim); }
+
+  .row { display:flex; gap:8px; }
+  button { border:none; cursor:pointer; color:var(--paper); font-family:inherit; font-weight:700;
+    border-radius:2px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .stumble { flex:2; font-size:20px; letter-spacing:.16em; padding:18px;
+    background:var(--red); color:var(--paper); border:1.5px solid var(--red2); }
+  select.platform { flex:1; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:.03em;
+    color:var(--ink); background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:12px 4px; text-align:center; text-align-last:center; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; }
+  .stumble::before { content:"> "; opacity:.65; }
+  .stumble:active { transform:translateY(1px); background:var(--red2); }
+  .keep { flex:1; font-size:13px; letter-spacing:.06em; background:var(--panel);
+    color:var(--ink); border:1.5px solid var(--rule); }
+  .keep:active { transform:translateY(1px); background:var(--rule); }
+  select.keep { width:100%; margin-top:8px; font-family:inherit; font-weight:700; font-size:13px; letter-spacing:.06em;
+    color:var(--ink); background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:12px 8px; text-align:center; text-align-last:center; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; }
+  select.topic { flex:1; font-family:inherit; font-weight:700; font-size:10px; letter-spacing:.02em;
+    color:var(--ink); background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:10px 2px; text-align:center; text-align-last:center; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; }
+  /* RED PHONE: nested collapsible section inside the drawer (topics live here) */
+  .dsection { margin:0 0 12px; }
+  .dsection-hd { width:100%; display:flex; align-items:center; justify-content:space-between;
+    font-family:inherit; font-weight:700; font-size:12px; letter-spacing:.08em; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; padding:11px;
+    cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .dsection-hd .chev { transition:transform .15s ease; color:var(--red); }
+  .dsection-hd.open .chev { transform:rotate(90deg); }
+  .dsection-body { margin-top:8px; }
+  .dsection-body[hidden] { display:none; }
+  .customrow { display:flex; gap:8px; margin-top:8px; }
+  .customrow[hidden] { display:none; }
+  .customrow .ctinput { flex:1; min-width:0; font-family:inherit; font-size:13px; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--red); border-radius:2px; padding:11px; }
+  .customrow .ctinput::placeholder { color:var(--dim); }
+  .customrow .ctadd { flex:none; font-family:inherit; font-weight:700; font-size:12px; letter-spacing:.06em;
+    color:var(--paper); background:var(--red); border:1.5px solid var(--red2); border-radius:2px; padding:11px 14px; cursor:pointer; }
+  .customrow .ctx { flex:none; width:40px; font-family:inherit; font-weight:700; font-size:18px;
+    color:var(--ink); background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; cursor:pointer; }
+  .keepcat { width:100%; margin-top:8px; font-family:inherit; font-size:13px; font-weight:700;
+    letter-spacing:.04em; color:var(--ink); background:var(--panel);
+    border:1.5px solid var(--rule); border-radius:2px; padding:11px; }
+
+  .add { display:flex; gap:8px; margin-top:10px; }
+  .add input { flex:1; min-width:0; font-family:inherit; font-size:13px; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:11px; }
+  .add input::placeholder { color:var(--dim); }
+  .add input.invalid { border-color:var(--red); color:var(--red); }
+  .add input.invalid::placeholder { color:var(--red); }
+  .add button { flex:none; font-size:13px; letter-spacing:.06em; padding:11px 14px;
+    background:var(--panel); color:var(--ink); border:1.5px solid var(--rule); }
+  .add button:active { transform:translateY(1px); background:var(--rule); }
+  .add .clearx { width:40px; padding:0; font-size:18px; font-weight:700; }
+
+  .io { display:flex; gap:8px; margin-top:8px; justify-content:flex-start; }
+  .io button { flex:none; width:38px; height:38px; font-size:16px; font-weight:700; padding:0;
+    background:var(--panel); color:var(--ink); border:1.5px solid var(--rule); border-radius:2px; }
+  .io button:active { transform:translateY(1px); background:var(--rule); }
+
+  .hd { display:flex; justify-content:space-between; align-items:baseline;
+    margin:24px 0 8px; font-size:10px; letter-spacing:.16em; color:var(--dim);
+    text-transform:uppercase; }
+  ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0; }
+  li { display:flex; gap:6px; align-items:center; border-bottom:1px dashed var(--rule); padding:1px 0; }
+  li a { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    text-decoration:none; color:var(--ink);
+    background:none; border:none; border-radius:0; padding:9px 2px; font-size:12px; }
+  li a::before { content:""; }
+  .ver { position:absolute; right:0; top:50%; transform:translateY(-50%);
+    font-size:10px; letter-spacing:.06em; color:var(--dim); }
+  .age { flex:none; min-width:36px; text-align:right; font-size:10px; letter-spacing:.02em;
+    color:var(--dim); font-variant-numeric:tabular-nums; }
+  .age.old { color:var(--red); font-weight:700; }
+  .age.warn { color:#a5701a; }
+  li a .sub { color:var(--ink); word-break:break-all; }
+  li a .tldrow { display:flex; align-items:center; gap:6px; }
+  li a .tld { color:var(--dim); }
+  li a .x { color:var(--red); font-weight:700; flex:none; }
+  li .xtog { flex:none; font-family:inherit; font-weight:700; font-size:10px; color:var(--red);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; padding:5px 6px; cursor:pointer; }
+  li .xtog.on { background:var(--red); color:var(--paper); }
+  li.sib { padding-left:18px; }
+  li.sib .age { min-width:28px; }
+  li.xrow { padding:6px 0 8px 18px; font-size:11px; color:var(--dim); gap:10px; }
+  li .xcheck { font-family:inherit; font-weight:700; font-size:11px; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; padding:7px 10px; cursor:pointer; }
+  li .xnote { color:var(--dim); }
+  li .cat { flex:none; font-family:inherit; font-size:10px; letter-spacing:.03em; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; padding:3px 5px; max-width:104px; }
+  .filters { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+  .chip { font-family:inherit; font-weight:700; font-size:10px; letter-spacing:.05em;
+    text-transform:uppercase; padding:6px 10px; border-radius:2px; cursor:pointer;
+    border:1.5px solid var(--rule); background:var(--panel); color:var(--dim);
+    -webkit-tap-highlight-color:transparent; }
+  .chip.active { background:var(--red); color:var(--paper); border-color:var(--red2); }
+  .chip.add { color:var(--ink); }
+  .empty { font-size:11px; color:var(--dim); }
+  .sync { font-weight:400; letter-spacing:.03em; color:var(--dim); }
+  .pager { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:12px; }
+  .pager button { font-family:inherit; font-weight:700; font-size:13px; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:8px 14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .pager button:disabled { opacity:.4; }
+  .pager .pinfo { font-size:11px; letter-spacing:.04em; color:var(--dim); min-width:104px; text-align:center; }
+  /* RED PHONE: hamburger + kept-hits drawer */
+  .topbar { position:relative; display:flex; align-items:center; justify-content:center; min-height:36px; }
+  .hamburger { position:absolute; left:0; top:50%; transform:translateY(-50%); display:flex;
+    align-items:center; gap:7px; background:var(--panel); border:1.5px solid var(--rule);
+    border-radius:2px; padding:7px 10px; cursor:pointer; -webkit-tap-highlight-color:transparent;
+    font-family:inherit; color:var(--ink); }
+  .hamburger::before { content:"<\2261"; font-weight:700; font-size:14px; }
+  .hamburger .bars { display:none; }
+  .hamburger .badge { font-family:inherit; font-weight:700; font-size:11px; color:var(--red); min-width:14px; }
+  .scrim { position:fixed; inset:0; background:rgba(42,38,32,.42); opacity:0; pointer-events:none;
+    transition:opacity .18s ease; z-index:40; }
+  .scrim.open { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; left:0; bottom:0; width:min(92vw,460px); background:var(--paper);
+    border-right:1.5px solid var(--ink); box-shadow:5px 0 0 var(--rule);
+    transform:translateX(-102%); transition:transform .2s ease; z-index:50; overflow-y:auto;
+    padding:16px 14px calc(28px + env(safe-area-inset-bottom)); }
+  .drawer.open { transform:translateX(0); }
+  .drawer-hd { display:flex; align-items:center; justify-content:space-between;
+    font-weight:700; letter-spacing:.12em; font-size:14px; color:var(--ink); }
+  .drawer-hd::before { content:"// "; color:var(--red); }
+  .dclose { background:none; border:none; font-size:24px; line-height:1; color:var(--ink);
+    cursor:pointer; padding:0 4px; -webkit-tap-highlight-color:transparent; }
+  .drawer-sub { font-size:11px; color:var(--dim); letter-spacing:.04em; margin:3px 0 12px; }
+  .drawer-sub::before { content:":: "; }
+  .drawer-sub::after { content:" ::"; }
+  .dtools { display:flex; gap:8px; margin:0 0 12px; }
+  .dtools button { flex:1; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:.08em;
+    padding:9px; background:var(--panel); color:var(--ink); border:1.5px solid var(--rule);
+    border-radius:2px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .dtools button:disabled { opacity:.5; }
+  .dtools button.armed { background:var(--red); color:var(--paper); border-color:var(--red2); }
+  .search { width:100%; font-family:inherit; font-size:13px; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px;
+    padding:10px 11px; margin:0 0 10px; }
+  .search::placeholder { color:var(--dim); }
+  .stat { display:flex; align-items:center; gap:4px; flex:none; }
+  .stat .dot { font-size:11px; line-height:1; font-style:normal; }
+  .stat .dot.up { color:var(--green); }
+  .stat .dot.broken { color:var(--red); }
+  .stat .dot.dead { color:#9a9488; }
+  .stat .dot.unknown { color:var(--dim); }
+  .stat .spark { font-size:9px; letter-spacing:-1px; line-height:1; white-space:nowrap; }
+  .stat .spark i { font-style:normal; }
+  .stat .spark i.u { color:var(--green); }
+  .stat .spark i.b { color:var(--red); }
+  .stat .spark i.d { color:#9a9488; }
+  .del { flex:none; background:none; border:1.5px solid var(--rule); color:var(--red);
+    border-radius:2px; font-family:inherit; font-weight:700; font-size:12px; padding:4px 8px;
+    cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  /* RED PHONE: footer seal */
+  .seal { margin-top:30px; padding-top:12px; text-align:center; border-top:1px dashed var(--rule); }
+  .seal-mark { font-family:inherit; font-weight:700; letter-spacing:2px; font-size:10px; color:var(--red); }
+  /* RED PHONE: about popup */
+  .info { position:absolute; right:34px; top:50%; transform:translateY(-50%); width:30px; height:30px;
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; color:var(--red);
+    font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .statsbtn { position:absolute; right:0; top:50%; transform:translateY(-50%); width:30px; height:30px;
+    background:var(--panel); border:1.5px solid var(--rule); border-radius:2px; color:var(--red);
+    font-family:inherit; font-weight:700; font-size:15px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .donut { display:block; margin:2px auto 14px; }
+  .dt-num { font-size:24px; font-weight:700; fill:var(--ink); font-family:ui-monospace,monospace; }
+  .dt-lbl { font-size:9px; letter-spacing:.2em; fill:var(--dim); font-family:ui-monospace,monospace; }
+  .legend { list-style:none; margin:0; padding:0; }
+  .legend li { display:flex; align-items:center; gap:9px; font-size:12px; padding:6px 0; border-bottom:1px dashed var(--rule); }
+  .legend .sw { width:12px; height:12px; border-radius:2px; flex:none; }
+  .legend .ln { flex:1; text-transform:uppercase; letter-spacing:.04em; word-break:break-all; }
+  .legend .lc { color:var(--dim); flex:none; font-variant-numeric:tabular-nums; }
+  .about-scrim { position:fixed; inset:0; background:rgba(42,38,32,.35); opacity:0; pointer-events:none;
+    transition:opacity .18s ease; z-index:60; }
+  .about-scrim.open { opacity:1; pointer-events:auto; }
+  .about { position:fixed; left:50%; top:50%; transform:translate(-50%,-46%) scale(.98);
+    width:min(92vw,480px); max-height:82vh; overflow-y:auto; z-index:61;
+    background:#efe9db;
+    border:1.5px solid var(--ink); border-radius:4px; box-shadow:0 8px 30px rgba(42,38,32,.3);
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom)); opacity:0; pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease; }
+  .about.open { opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1); }
+  .about-hd { display:flex; align-items:center; justify-content:space-between; font-weight:700;
+    letter-spacing:.1em; font-size:13px; color:var(--red); margin-bottom:8px; }
+  .aclose { background:none; border:none; font-size:24px; line-height:1; color:var(--ink);
+    cursor:pointer; padding:0 4px; -webkit-tap-highlight-color:transparent; }
+  .about-body { font-size:12.5px; line-height:1.62; color:var(--ink); }
+  .about-body p { margin:0 0 10px; }
+  .about-body .ah { color:var(--red); font-weight:700; letter-spacing:.06em; margin-top:14px; }
+  .about-body b { color:var(--ink); }
+  .about-body code { background:rgba(178,58,43,.1); color:var(--red2); padding:1px 4px;
+    border-radius:2px; font-size:11.5px; word-break:break-all; }
+  /* ============================================================
+     RED PHONE: v3.1 LOOK -> STAINED GLASS (colored panes + black
+     leading). Solid warm shades of one family, heavy near-black came
+     outlines, wonky hand-drawn corners. No blur, no transparency, so
+     nothing bleeds through. One self-contained block; delete to revert.
+     ============================================================ */
+  html, body {
+    background:
+      radial-gradient(1100px 620px at 12% -5%, rgba(201,104,74,.10), transparent 60%),
+      radial-gradient(1000px 700px at 92% 14%, rgba(74,120,150,.08), transparent 62%),
+      #ece6d8;
+    background-attachment: fixed;
+  }
+  /* RED PHONE: leaded came -> thick near-black outlines + wonky corners */
+  .tab, .stumble, select.keep, select.topic, .url, .add input, .add button, .io button,
+  .chip, li .cat, .pager button, .search, .info, .statsbtn, .hamburger,
+  .customrow .ctinput, .customrow .ctadd, .customrow .ctx, .drawer, .about, .dsection-hd {
+    border-width: 2.5px; border-color: #141009;
+    border-radius: 14px 9px 15px 10px / 10px 15px 9px 14px;
+  }
+  /* RED PHONE: stained panes -> SOLID warm shades + soft top sheen (opaque) */
+  .tab, select.keep, select.topic, .url, .add input, .pager button, .search, .dsection-hd, li .cat {
+    background: linear-gradient(180deg,#f7f1e6,#efe8da);
+  }
+  .add button, .io button, .info, .statsbtn, .hamburger, .customrow .ctinput {
+    background: linear-gradient(180deg,#f4eee0,#e9e1d1);
+  }
+  .chip { background: linear-gradient(180deg,#f6efe1,#ece4d3); }
+  .stumble, .tab.active, .chip.active { border-color: #141009; }
+  /* RED PHONE: drawer + popups must be fully opaque so they cover the app */
+  .drawer { background: #ece6d8; }
+  .about { background: #efe9db; }
+  /* GREEN PHONE EDIT: Shop Stumbler additions on top of the Vercel Stumbler look */
+  .params { display:flex; gap:8px; margin:0 0 10px; }
+  .params[hidden] { display:none; }
+  .params label { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;
+    font-size:10px; letter-spacing:.1em; color:var(--dim); font-weight:700; }
+  .params input, .params select { width:100%; font-family:inherit; font-size:13px; color:var(--ink);
+    padding:11px 10px; border:2.5px solid #141009; border-radius:14px 9px 15px 10px / 10px 15px 9px 14px;
+    background:linear-gradient(180deg,#f7f1e6,#efe8da); }
+  .params input::placeholder { color:var(--dim); }
+  .row .keep { border-width:2.5px; border-color:#141009; border-radius:14px 9px 15px 10px / 10px 15px 9px 14px;
+    background:linear-gradient(180deg,#f4eee0,#e9e1d1); }
+  .stumble:disabled { opacity:.6; }
+  .find { margin-top:14px; border:2.5px solid #141009; border-radius:14px 9px 15px 10px / 10px 15px 9px 14px;
+    background:linear-gradient(180deg,#f7f1e6,#efe8da); overflow:hidden; }
+  .find[hidden] { display:none; }
+  .find .cover { width:100%; aspect-ratio:315/250; background:#e2dccb center/cover no-repeat;
+    border-bottom:2.5px solid #141009; }
+  .fbody { padding:12px; }
+  .frow { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .fprice { font-size:22px; font-weight:700; color:var(--green); }
+  .fsite { font-size:10px; letter-spacing:.1em; color:var(--red); font-weight:700; text-align:right; }
+  .ftitle { font-size:16px; font-weight:700; margin:8px 0 3px; color:var(--ink); }
+  .fauthor { font-size:11px; color:var(--dim); }
+  .fblurb { font-size:12px; line-height:1.5; margin-top:8px; color:var(--ink); }
+  .frowbtn { padding:0 12px 12px; }
+  .openbtn { flex:2; text-align:center; text-decoration:none; font-weight:700; font-size:16px; letter-spacing:.14em;
+    padding:14px; color:var(--paper); background:var(--red); border:2.5px solid #141009;
+    border-radius:14px 9px 15px 10px / 10px 15px 9px 14px; }
+  .msg { margin-top:12px; text-align:center; }
+  .hud span { white-space:nowrap; }
+  #presets li a { padding:10px 2px; }
+</style>
+</head>
+<body>
+  <!-- GREEN PHONE EDIT: Shop Stumbler. Same shell as Vercel Stumbler, but it stumbles itch.io and Gumroad listings with any search parameters. -->
+  <header class="topbar">
+    <button class="hamburger" id="menu" aria-label="Open kept finds"><span class="badge" id="badge"></span></button>
+    <h1>SHOP <b>STUMBLER</b></h1>
+    <span class="ver">v2026.11.28</span>
+  </header>
+  <div class="hud" id="hud"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-site="itch">ITCH.IO</button>
+    <button class="tab" data-site="gumroad">GUMROAD</button>
+    <button class="tab" data-site="both">BOTH</button>
+    <select class="topic" id="preset" aria-label="saved searches"></select>
+  </div>
+  <div class="pos" id="pos"></div>
+
+  <input class="url" id="q" type="search" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="&gt; keyword (optional)" />
+
+  <div class="params">
+    <label>MIN $<input id="min" type="number" inputmode="decimal" step="0.01" min="0" placeholder="any" /></label>
+    <label>MAX $<input id="max" type="number" inputmode="decimal" step="0.01" min="0" placeholder="any" /></label>
+  </div>
+  <div class="params">
+    <label>TAG<input id="tag" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="pixel-art" /></label>
+    <label>SORT<select id="sort">
+      <option value="">popular</option><option value="newest">newest</option><option value="top-rated">top rated</option>
+      <option value="top-sellers">top sellers</option><option value="price_asc">cheapest first</option><option value="price_desc">priciest first</option>
+    </select></label>
+  </div>
+  <div class="params" id="itchRow">
+    <label>ITCH TYPE<select id="itype">
+      <option value="tools">tools</option><option value="games">games</option><option value="game-assets">assets</option>
+      <option value="game-mods">mods</option><option value="soundtracks">soundtracks</option><option value="books">books</option>
+      <option value="comics">comics</option><option value="physical-games">physical games</option><option value="misc">misc</option>
+    </select></label>
+    <label>ITCH LIST<select id="bucket">
+      <option value="">all prices</option><option value="free">free</option><option value="5-dollars-or-less">$5 or less</option>
+      <option value="15-dollars-or-less">$15 or less</option><option value="on-sale">on sale</option>
+    </select></label>
+  </div>
+  <div class="params" id="gumRow">
+    <label>GUMROAD CATEGORY<select id="gcat">
+      <option value="">everything</option><option value="software-development">software</option><option value="gaming">gaming</option>
+      <option value="design">design</option><option value="3d">3d</option><option value="audio">audio</option>
+      <option value="music-and-sound-design">music + sound</option><option value="education">education</option>
+      <option value="writing-and-publishing">writing</option><option value="business-and-money">business</option>
+      <option value="drawing-and-painting">drawing</option><option value="photography">photography</option>
+      <option value="films">films</option><option value="comics-and-graphic-novels">comics</option>
+      <option value="fiction-books">fiction</option><option value="self-improvement">self improvement</option>
+      <option value="fitness-and-health">fitness</option><option value="recorded-music">recorded music</option>
+    </select></label>
+  </div>
+
+  <div class="row">
+    <button class="stumble" id="go">STUMBLE</button>
+    <button class="keep" id="savePreset">SAVE SEARCH</button>
+  </div>
+
+  <div class="find" id="find" hidden>
+    <a id="fLink" target="_blank" rel="noopener"><div class="cover" id="fCover"></div></a>
+    <div class="fbody">
+      <div class="frow"><span class="fprice" id="fPrice"></span><span class="fsite" id="fSite"></span></div>
+      <div class="ftitle" id="fTitle"></div>
+      <div class="fauthor" id="fAuthor"></div>
+      <div class="fblurb" id="fBlurb"></div>
+    </div>
+    <div class="row frowbtn">
+      <a class="openbtn" id="fOpen" target="_blank" rel="noopener">OPEN</a>
+      <button class="keep" id="keepBtn">KEEP</button>
+    </div>
+  </div>
+  <div class="empty msg" id="msg">pick your parameters and tap stumble</div>
+
+  <div class="io">
+    <button id="exportbtn" aria-label="Export" title="Export">&#8595;</button>
+    <button id="uploadbtn" aria-label="Upload" title="Upload">&#8593;</button>
+    <button id="info" aria-label="What is this?">?</button>
+    <input id="file" type="file" accept=".json,application/json" hidden />
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-hd"><span>KEPT FINDS</span><button class="dclose" id="menuClose" aria-label="Close">&times;</button></div>
+    <div class="drawer-sub" id="dsub"></div>
+    <input id="search" class="search" type="search" autocomplete="off" spellcheck="false" placeholder="&gt; search kept finds&hellip;" />
+    <div class="filters" id="filters"></div>
+    <ul id="hits"></ul>
+    <div class="empty" id="empty">none yet, keep the good ones</div>
+    <div class="hd">SAVED SEARCHES</div>
+    <ul id="presets"></ul>
+  </aside>
+
+  <div class="about-scrim" id="aboutScrim"></div>
+  <aside class="about" id="about" aria-hidden="true">
+    <div class="about-hd"><span>// WHAT IS THIS</span><button class="aclose" id="aboutClose" aria-label="Close">&times;</button></div>
+    <div class="about-body">
+      <p><b>Shop Stumbler</b> drops you on random listings from itch.io and Gumroad that match whatever parameters you set. Every stumble searches the live sites, so nothing is precomputed.</p>
+      <p class="ah">:: PARAMETERS ::</p>
+      <p><b>MIN and MAX</b> are exact dollar limits. Set both to <code>1</code> to hunt one dollar listings. Leave one blank for no limit.</p>
+      <p><b>KEYWORD</b> searches titles and descriptions. <b>TAG</b> is a tag slug like <code>pixel-art</code> or <code>cli</code>.</p>
+      <p><b>ITCH TYPE</b> and <b>ITCH LIST</b> pick which itch.io browse list gets walked. <b>GUMROAD CATEGORY</b> narrows Gumroad.</p>
+      <p><b>SORT</b> changes which slice gets stumbled. Popular and newest work on both sites.</p>
+      <p class="ah">:: SAVED SEARCHES ::</p>
+      <p><b>SAVE SEARCH</b> stores the current parameters under a name. Pick it from the menu next to the tabs to load it again.</p>
+      <p class="ah">:: KEEP ::</p>
+      <p><b>KEEP</b> files a find in the drawer. Export and upload move your finds and saved searches between phones.</p>
+    </div>
+  </aside>
+
+<script>
+// GREEN PHONE EDIT: Shop Stumbler client
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_KEPT = "shopstumbler.kept.v1", LS_PRE = "shopstumbler.presets.v1", LS_SEEN = "shopstumbler.seen.v1", LS_LAST = "shopstumbler.last.v1";
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var kept = load(LS_KEPT, []);
+  var presets = load(LS_PRE, [
+    { name: "One dollar tools (itch)", p: { site: "itch", q: "", min: "1", max: "1", tag: "", sort: "", itype: "tools", bucket: "5-dollars-or-less", gcat: "" } },
+    { name: "One dollar software (Gumroad)", p: { site: "gumroad", q: "", min: "1", max: "1", tag: "", sort: "", itype: "tools", bucket: "", gcat: "software-development" } },
+    { name: "One dollar anything (both)", p: { site: "both", q: "", min: "1", max: "1", tag: "", sort: "newest", itype: "tools", bucket: "5-dollars-or-less", gcat: "" } }
+  ]);
+  var seen = new Set(load(LS_SEEN, []));
+  var site = "itch", cur = null, filter = "ALL";
+  var pools = {}; // query key -> { items:[], cursor, maxPage, total, done }
+  var flip = 0, busy = false;
+
+  function params() {
+    return { site: site, q: $("q").value.trim(), min: $("min").value.trim(), max: $("max").value.trim(),
+      tag: $("tag").value.trim(), sort: $("sort").value, itype: $("itype").value, bucket: $("bucket").value, gcat: $("gcat").value };
+  }
+  function applyParams(p) {
+    setSite(p.site || "itch");
+    $("q").value = p.q || ""; $("min").value = p.min || ""; $("max").value = p.max || "";
+    $("tag").value = p.tag || ""; $("sort").value = p.sort || ""; $("itype").value = p.itype || "tools";
+    $("bucket").value = p.bucket || ""; $("gcat").value = p.gcat || "";
+  }
+  function setSite(s) {
+    site = s;
+    document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("active", t.dataset.site === s); });
+    $("itchRow").hidden = s === "gumroad";
+    $("gumRow").hidden = s === "itch";
+    save(LS_LAST, params());
+    hud();
+  }
+  function keyFor(s, p) {
+    return [s, p.q, p.min, p.max, p.tag, p.sort, s === "itch" ? p.itype + "|" + p.bucket : p.gcat].join("~");
+  }
+  function hud() {
+    var p = params();
+    var price = (p.min || p.max) ? ("$" + (p.min || "0") + " to " + (p.max ? "$" + p.max : "any")) : "any price";
+    $("hud").innerHTML = "<span>SITE <b>" + site.toUpperCase() + "</b></span><span>" + price.toUpperCase() + "</span><span>KEPT <b>" + kept.length + "</b></span>";
+    $("badge").textContent = kept.length || "";
+  }
+
+  function apiUrl(s, p, pool) {
+    var u = new URLSearchParams();
+    u.set("site", s); if (p.q) u.set("q", p.q); if (p.min) u.set("min", p.min); if (p.max) u.set("max", p.max);
+    if (p.tag) u.set("tag", p.tag); if (p.sort) u.set("sort", p.sort);
+    if (s === "itch") { u.set("type", p.itype); if (p.bucket) u.set("bucket", p.bucket); u.set("page", pool.cursor); }
+    else { if (p.gcat) u.set("cat", p.gcat); u.set("from", pool.cursor); }
+    return "/api/search?" + u.toString();
+  }
+
+  function startCursor(s, pool) {
+    if (s === "itch") return 1 + Math.floor(Math.random() * Math.max(1, Math.min(pool.maxPage, 40)));
+    var cap = Math.min(pool.total || 0, 9000);
+    return cap > 60 ? Math.floor(Math.random() * cap) : 0;
+  }
+
+  async function refill(s, p) {
+    var k = keyFor(s, p);
+    var pool = pools[k] || (pools[k] = { items: [], cursor: 0, maxPage: 40, total: 0, done: false, tries: 0 });
+    if (pool.done) return pool;
+    if (!pool.cursor) pool.cursor = s === "itch" ? 1 : 0;
+    for (var attempt = 0; attempt < 4 && !pool.items.length; attempt++) {
+      $("pos").textContent = "searching " + s + (s === "itch" ? " page " + pool.cursor : " from " + pool.cursor) + "...";
+      var r = await fetch(apiUrl(s, p, pool));
+      var j = await r.json();
+      if (j.error) throw new Error(j.error);
+      if (j.total != null && !pool.total) {
+        pool.total = j.total;
+        if (s === "gumroad" && pool.cursor === 0 && j.total > 60) { j.items.forEach(add); pool.cursor = startCursor(s, pool); continue; }
+      }
+      j.items.forEach(add);
+      if (j.end) {
+        if (s === "itch" && pool.cursor > 1) { pool.maxPage = Math.max(1, Math.min(pool.maxPage, pool.cursor - 1)); pool.cursor = startCursor(s, pool); }
+        else if (s === "gumroad" && pool.cursor > 0) { pool.cursor = 0; }
+        else if (!pool.items.length) { pool.done = true; break; }
+      } else {
+        pool.cursor = j.next;
+      }
+    }
+    function add(it) { if (!seen.has(it.id) && !pool.items.some(function (x) { return x.id === it.id; })) pool.items.push(it); }
+    return pool;
+  }
+
+  async function stumble() {
+    if (busy) return; busy = true; $("go").disabled = true;
+    var p = params(); save(LS_LAST, p);
+    var sites = site === "both" ? (flip++ % 2 ? ["gumroad", "itch"] : ["itch", "gumroad"]) : [site];
+    var found = null, errs = [];
+    try {
+      for (var i = 0; i < sites.length && !found; i++) {
+        try {
+          var pool = await refill(sites[i], p);
+          if (pool.items.length) found = pool.items.splice(Math.floor(Math.random() * pool.items.length), 1)[0];
+        } catch (e) { errs.push(sites[i] + ": " + e.message); }
+      }
+    } finally { busy = false; $("go").disabled = false; $("pos").textContent = ""; }
+    if (!found) {
+      $("find").hidden = true;
+      $("msg").textContent = errs.length ? "search failed, " + errs.join(", ") : "nothing new matches these parameters. widen the price or change the list.";
+      return;
+    }
+    seen.add(found.id); save(LS_SEEN, Array.from(seen).slice(-5000));
+    show(found);
+  }
+
+  function show(it) {
+    cur = it;
+    $("find").hidden = false; $("msg").textContent = "";
+    $("fCover").style.backgroundImage = it.img ? "url('" + it.img.replace(/'/g, "%27") + "')" : "";
+    $("fPrice").textContent = it.label;
+    $("fSite").textContent = (it.src === "itch" ? "ITCH.IO" : "GUMROAD") + (it.cat ? " / " + it.cat : "");
+    $("fTitle").textContent = it.title;
+    $("fAuthor").textContent = it.author ? "by " + it.author : "";
+    $("fBlurb").textContent = it.blurb || "";
+    $("fLink").href = it.url; $("fOpen").href = it.url;
+    $("keepBtn").textContent = kept.some(function (k) { return k.id === it.id; }) ? "KEPT" : "KEEP";
+  }
+
+  function keepCur() {
+    if (!cur || kept.some(function (k) { return k.id === cur.id; })) return;
+    var c = Object.assign({}, cur, { kept: Date.now() });
+    kept.unshift(c); save(LS_KEPT, kept); $("keepBtn").textContent = "KEPT"; hud(); drawKept();
+  }
+
+  function drawKept() {
+    var s = $("search").value.trim().toLowerCase();
+    var groups = ["ALL", "ITCH", "GUMROAD"];
+    $("filters").innerHTML = "";
+    groups.forEach(function (g) {
+      var b = document.createElement("button"); b.className = "chip" + (filter === g ? " active" : ""); b.textContent = g;
+      b.onclick = function () { filter = g; drawKept(); }; $("filters").appendChild(b);
+    });
+    var list = kept.filter(function (k) {
+      if (filter === "ITCH" && k.src !== "itch") return false;
+      if (filter === "GUMROAD" && k.src !== "gumroad") return false;
+      return !s || (k.title + " " + k.author + " " + k.blurb).toLowerCase().indexOf(s) >= 0;
+    });
+    $("hits").innerHTML = "";
+    list.forEach(function (k) {
+      var li = document.createElement("li");
+      var a = document.createElement("a"); a.href = k.url; a.target = "_blank"; a.rel = "noopener";
+      var t = document.createElement("span"); t.className = "sub"; t.textContent = k.title;
+      var m = document.createElement("span"); m.className = "tld"; m.textContent = k.label + "  " + (k.src === "itch" ? "itch.io" : "gumroad") + (k.author ? "  " + k.author : "");
+      a.appendChild(t); a.appendChild(m);
+      var d = document.createElement("button"); d.className = "del"; d.textContent = "x";
+      d.onclick = function () { kept = kept.filter(function (x) { return x.id !== k.id; }); save(LS_KEPT, kept); hud(); drawKept(); };
+      li.appendChild(a); li.appendChild(d); $("hits").appendChild(li);
+    });
+    $("empty").hidden = list.length > 0;
+    $("dsub").textContent = kept.length + " kept, " + seen.size + " seen";
+    drawPresets();
+  }
+
+  function drawPresets() {
+    var sel = $("preset");
+    sel.innerHTML = "";
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "SEARCHES"; sel.appendChild(o0);
+    presets.forEach(function (pr, i) { var o = document.createElement("option"); o.value = i; o.textContent = pr.name; sel.appendChild(o); });
+    $("presets").innerHTML = "";
+    presets.forEach(function (pr, i) {
+      var li = document.createElement("li");
+      var a = document.createElement("a"); a.href = "#";
+      var t = document.createElement("span"); t.className = "sub"; t.textContent = pr.name;
+      a.appendChild(t);
+      a.onclick = function (e) { e.preventDefault(); applyParams(pr.p); closeDrawer(); };
+      var d = document.createElement("button"); d.className = "del"; d.textContent = "x";
+      d.onclick = function () { presets.splice(i, 1); save(LS_PRE, presets); drawPresets(); };
+      li.appendChild(a); li.appendChild(d); $("presets").appendChild(li);
+    });
+  }
+
+  function savePreset() {
+    var p = params();
+    var def = (p.q || p.tag || (site === "itch" ? p.itype : (p.gcat || "everything"))) + " " + (p.min || "0") + "-" + (p.max || "any") + " " + site;
+    var name = prompt("Name this search", def);
+    if (!name) return;
+    presets.push({ name: name, p: p }); save(LS_PRE, presets); drawPresets();
+  }
+
+  function openDrawer() { $("drawer").classList.add("open"); $("scrim").classList.add("open"); drawKept(); }
+  function closeDrawer() { $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); }
+
+  function exportAll() {
+    var blob = new Blob([JSON.stringify({ kept: kept, presets: presets }, null, 1)], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "shop-stumbler-backup-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".json";
+    a.click();
+  }
+  function importFile(f) {
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var j = JSON.parse(r.result);
+        (j.kept || []).forEach(function (k) { if (k && k.id && !kept.some(function (x) { return x.id === k.id; })) kept.push(k); });
+        (j.presets || []).forEach(function (pr) { if (pr && pr.name && !presets.some(function (x) { return x.name === pr.name; })) presets.push(pr); });
+        save(LS_KEPT, kept); save(LS_PRE, presets); hud(); drawKept();
+        $("msg").textContent = "imported";
+      } catch (e) { $("msg").textContent = "that file is not a Shop Stumbler backup"; }
+    };
+    r.readAsText(f);
+  }
+
+  document.querySelectorAll(".tab").forEach(function (t) { t.onclick = function () { setSite(t.dataset.site); }; });
+  ["q", "min", "max", "tag", "sort", "itype", "bucket", "gcat"].forEach(function (id) { $(id).addEventListener("change", function () { save(LS_LAST, params()); hud(); }); });
+  $("q").addEventListener("keydown", function (e) { if (e.key === "Enter") stumble(); });
+  $("go").onclick = stumble;
+  $("keepBtn").onclick = keepCur;
+  $("savePreset").onclick = savePreset;
+  $("preset").onchange = function () { var i = this.value; if (i !== "") applyParams(presets[+i].p); this.value = ""; };
+  $("menu").onclick = openDrawer; $("menuClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
+  $("search").oninput = drawKept;
+  $("exportbtn").onclick = exportAll;
+  $("uploadbtn").onclick = function () { $("file").click(); };
+  $("file").onchange = function () { if (this.files[0]) importFile(this.files[0]); this.value = ""; };
+  $("info").onclick = function () { $("about").classList.add("open"); $("aboutScrim").classList.add("open"); };
+  $("aboutClose").onclick = $("aboutScrim").onclick = function () { $("about").classList.remove("open"); $("aboutScrim").classList.remove("open"); };
+
+  applyParams(load(LS_LAST, presets[0] ? presets[0].p : { site: "itch" }));
+  drawPresets(); hud();
+})();
+</script>
+  <!-- =====================================================================
+       MOHAVE TECHNOLOGY GROUP // CREATOR SEAL
+       Drop this ONE block into any HTML page, anywhere before </body>.
+       The only thing you edit is the CONFIG object on the next few lines.
+       ===================================================================== -->
+  <script>
+  (function () {
+
+    /* RED PHONE: Pajamastan flag as a data URI. Self-contained so the seal
+       stays a single drop-in block with no external image to host. */
+    var FLAG_SRC = "data:image/jpeg;base64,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";
+
+    /* ---------- CONFIG: the only part you change ---------- */
+    var CONFIG = {
+      org:      "Mohave Technology Group",
+      monogram: "MTG",
+      mission:  "Practical software and hardware, built in the field.",
+
+      // RED PHONE: Pajamastan export homage.
+      nation:   "Pajamastan",
+      site:     "https://pajamastan.vercel.app",
+      flag:     FLAG_SRC,
+
+      // BLUE PHONE: one money donate link (Stripe live payment link).
+      donate:   "https://buy.stripe.com/28EeV64rb6ga7fneyp6AM00",
+
+      github:   "https://github.com/sudosilo",
+      linkedin: "https://www.linkedin.com/in/dicktemple"
+    };
+    /* ----------------------------------------------------- */
+
+
+    /* ---------- LAYER 1: the signature pressed into the source ---------- */
+    var head = document.head || document.getElementsByTagName("head")[0];
+
+    head.appendChild(document.createComment(
+      " Made by " + CONFIG.org + " // " + CONFIG.github + " // " + CONFIG.linkedin + " "
+    ));
+    // RED PHONE: export origin banner in the source.
+    head.appendChild(document.createComment(
+      " Certified export of " + CONFIG.nation + " // " + CONFIG.site + " "
+    ));
+
+    var metaAuthor = document.createElement("meta");
+    metaAuthor.setAttribute("name", "author");
+    metaAuthor.setAttribute("content", CONFIG.org);
+    head.appendChild(metaAuthor);
+
+    // RED PHONE: export-origin meta tag.
+    var metaOrigin = document.createElement("meta");
+    metaOrigin.setAttribute("name", "x-export-origin");
+    metaOrigin.setAttribute("content", CONFIG.nation);
+    head.appendChild(metaOrigin);
+
+    [CONFIG.github, CONFIG.linkedin].forEach(function (url) {
+      var l = document.createElement("link");
+      l.setAttribute("rel", "me");
+      l.setAttribute("href", url);
+      head.appendChild(l);
+    });
+
+    var ld = document.createElement("script");
+    ld.type = "application/ld+json";
+    ld.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": CONFIG.org,
+      "url": CONFIG.site,
+      "sameAs": [CONFIG.github, CONFIG.linkedin]
+    });
+    head.appendChild(ld);
+
+
+    /* ---------- LAYER 2: the visible seal ---------- */
+
+    // Round Mohave Technology Group seal, kept beside the Pajamastan flag.
+    function buildSeal() {
+      var org = CONFIG.org.toUpperCase();
+      return ''
+        + '<svg class="mtg-seal-svg" viewBox="0 0 120 120" width="58" height="58" '
+        +   'role="img" aria-label="' + CONFIG.org + ' seal">'
+        +   '<defs>'
+        +     '<path id="mtgTop" d="M 23,60 A 37,37 0 0 1 97,60" fill="none"/>'
+        +   '</defs>'
+        +   '<circle cx="60" cy="60" r="55" fill="none" stroke="#7a2e28" stroke-width="2.5"/>'
+        +   '<circle cx="60" cy="60" r="48" fill="none" stroke="#7a2e28" stroke-width="1"/>'
+        +   '<text font-family="Georgia,serif" font-size="8" fill="#7a2e28">'
+        +     '<textPath href="#mtgTop" startOffset="50%" text-anchor="middle" '
+        +     'textLength="106" lengthAdjust="spacingAndGlyphs">'
+        +     org + '</textPath>'
+        +   '</text>'
+        +   '<text x="60" y="60" text-anchor="middle" dominant-baseline="central" '
+        +     'font-family="Georgia,serif" font-weight="700" font-size="27" '
+        +     'fill="#7a2e28">' + CONFIG.monogram + '</text>'
+        +   '<g fill="#7a2e28">'
+        +     '<rect x="58" y="83.5" width="4" height="4"/>'
+        +     '<rect x="63" y="88.5" width="4" height="4"/>'
+        +     '<rect x="53" y="93.5" width="4" height="4"/>'
+        +     '<rect x="58" y="93.5" width="4" height="4"/>'
+        +     '<rect x="63" y="93.5" width="4" height="4"/>'
+        +   '</g>'
+        + '</svg>';
+    }
+
+
+    var css = ''
+      + '.mtg-seal{box-sizing:border-box;width:100%;background:#efe9da;'
+      + 'border-top:1px solid #cabfa3;color:#2b2620;'
+      + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+      + 'padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;}'
+      + '.mtg-seal-row{display:flex;align-items:center;gap:14px;}'
+      // RED PHONE: round flag badge, brand-red ring to echo the old seal.
+      + '.mtg-flag-btn{background:none;border:0;padding:0;margin:0;cursor:pointer;'
+      + 'display:flex;align-items:center;line-height:0;'
+      + 'transition:transform .18s ease;}'
+      + '.mtg-seal.open .mtg-flag-btn{transform:scale(.94);}'
+      + '.mtg-flag{width:48px;height:72px;border-radius:8px;object-fit:cover;'
+      + 'display:block;border:2px solid #7a2e28;box-shadow:0 1px 3px rgba(43,38,32,.25);}'
+      + '.mtg-seal-btn{background:none;border:0;padding:0;margin:0;cursor:pointer;'
+      + 'display:flex;align-items:center;line-height:0;transition:transform .18s ease;}'
+      + '.mtg-seal.open .mtg-seal-btn{transform:rotate(-8deg) scale(.94);}'
+      + '.mtg-seal-svg{display:block;}'
+      + '.mtg-seal-label{text-align:left;line-height:1.35;}'
+      + '.mtg-seal-org{display:block;font-family:Georgia,"Times New Roman",serif;'
+      + 'font-size:14px;letter-spacing:.3px;color:#2b2620;}'
+      // RED PHONE: export subtitle with an inline linkable nation word.
+      + '.mtg-seal-export{display:block;font-family:Georgia,"Times New Roman",serif;'
+      + 'font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#4a443b;margin:2px 0;}'
+      + '.mtg-seal-link{color:#7a2e28;text-decoration:underline;}'
+      + '.mtg-seal-link:hover{color:#5f231e;}'
+      + '.mtg-seal-ask{display:inline-block;background:none;border:0;padding:0;margin:0;'
+      + 'font:inherit;font-size:12px;color:#7a2e28;text-decoration:underline;cursor:pointer;}'
+      + '.mtg-seal-panel{overflow:hidden;max-height:0;opacity:0;'
+      + 'transition:max-height .25s ease,opacity .25s ease;width:100%;max-width:360px;}'
+      + '.mtg-seal.open .mtg-seal-panel{max-height:300px;opacity:1;}'
+      + '.mtg-seal-mission{font-style:italic;color:#4a443b;font-size:13px;'
+      + 'text-align:center;margin:0 0 12px;line-height:1.5;}'
+      + '.mtg-seal-links{display:flex;justify-content:center;gap:10px;}'
+      + '.mtg-seal-links a{flex:1;text-align:center;text-decoration:none;'
+      + 'font-size:13px;color:#2b2620;background:#faf7ef;border:1px solid #cabfa3;'
+      + 'border-radius:6px;padding:8px 10px;transition:background .15s ease;}'
+      + '.mtg-seal-links a:hover{background:#fff;}'
+      + '.mtg-flag-btn:focus-visible,.mtg-seal-btn:focus-visible,.mtg-seal-ask:focus-visible,'
+      + '.mtg-seal-link:focus-visible{outline:2px solid #7a2e28;outline-offset:3px;border-radius:4px;}'
+      + '.mtg-seal-links a:focus-visible{outline:2px solid #7a2e28;outline-offset:2px;}'
+      // BLUE PHONE: support the micronation donate pill with a coin icon.
+      + '.mtg-donate{display:inline-flex;align-items:center;gap:10px;text-decoration:none;'
+      + 'background:linear-gradient(180deg,#fffaf0,#f3e7cc);color:#2b2620;'
+      + 'border:1px solid #b89a5a;border-radius:999px;padding:6px 16px 6px 6px;'
+      + 'box-shadow:0 1px 0 #fff inset,0 2px 6px rgba(122,46,40,.18);'
+      + 'transition:transform .15s ease,box-shadow .15s ease;}'
+      + '.mtg-donate:hover{transform:translateY(-1px);box-shadow:0 1px 0 #fff inset,0 4px 10px rgba(122,46,40,.25);}'
+      + '.mtg-donate:active{transform:translateY(0);}'
+      + '.mtg-donate-coin{display:block;flex:none;}'
+      + '.mtg-donate-text{display:flex;flex-direction:column;line-height:1.2;text-align:left;}'
+      + '.mtg-donate-main{font-family:Georgia,"Times New Roman",serif;font-size:13px;color:#7a2e28;letter-spacing:.2px;}'
+      + '.mtg-donate-sub{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#6b6255;}'
+      + '.mtg-donate:focus-visible{outline:2px solid #7a2e28;outline-offset:3px;}'
+      + '@media (prefers-reduced-motion: reduce){.mtg-donate{transition:none;}}'
+      + '@media (prefers-reduced-motion: reduce){'
+      + '.mtg-flag-btn,.mtg-seal-btn,.mtg-seal-panel{transition:none;}}';
+
+    var style = document.createElement("style");
+    style.textContent = css;
+    head.appendChild(style);
+
+    var seal = document.createElement("footer");
+    seal.className = "mtg-seal";
+    seal.innerHTML = ''
+      + '<div class="mtg-seal-row">'
+      +   '<button class="mtg-flag-btn" type="button" aria-label="Toggle maker details">'
+      +     '<img class="mtg-flag" src="' + CONFIG.flag + '" alt="' + CONFIG.nation + ' flag">'
+      +   '</button>'
+      +   '<button class="mtg-seal-btn" type="button" aria-label="Toggle maker details">'
+      +     buildSeal()
+      +   '</button>'
+      +   '<span class="mtg-seal-label">'
+      +     '<span class="mtg-seal-org">' + CONFIG.org + '</span>'
+      +     '<span class="mtg-seal-export">Certified export of '
+      +       '<a class="mtg-seal-link" href="' + CONFIG.site + '" target="_blank" rel="noopener">'
+      +       CONFIG.nation + '</a></span>'
+      +     '<button class="mtg-seal-ask" type="button" aria-expanded="false">Who made this?</button>'
+      +   '</span>'
+      + '</div>'
+      // BLUE PHONE: donate pill, always visible under the seal row.
+      + '<a class="mtg-donate" href="' + CONFIG.donate + '" target="_blank" rel="noopener">'
+      +   '<svg class="mtg-donate-coin" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">'
+      +       '<circle cx="20" cy="20" r="19" fill="#d9b25a" stroke="#8a6a24" stroke-width="1.5"/>'
+      +       '<circle cx="20" cy="20" r="14.5" fill="#f2d68a" stroke="#b08a3a" stroke-width="1"/>'
+      +       '<path d="M11 24c2-1 3-4 3-7M29 24c-2-1-3-4-3-7" fill="none" stroke="#8a6a24" stroke-width="1.2" stroke-linecap="round"/>'
+      +       '<text x="20" y="25.5" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-weight="bold" fill="#7a2e28">1</text>'
+      +     '</svg>'
+      +   '<span class="mtg-donate-text">'
+      +     '<span class="mtg-donate-main">Support the Micronation of ' + CONFIG.nation + '</span>'
+      +     '<span class="mtg-donate-sub">Give one money</span>'
+      +   '</span>'
+      + '</a>'
+      + '<div class="mtg-seal-panel">'
+      +   '<p class="mtg-seal-mission">' + CONFIG.mission + '</p>'
+      +   '<div class="mtg-seal-links">'
+      +     '<a href="' + CONFIG.site + '" target="_blank" rel="noopener">' + CONFIG.nation + '</a>'
+      +     '<a href="' + CONFIG.github + '" target="_blank" rel="noopener me">GitHub</a>'
+      +     '<a href="' + CONFIG.linkedin + '" target="_blank" rel="noopener me">LinkedIn</a>'
+      +   '</div>'
+      + '</div>';
+
+    // RED PHONE: flag badge and "Who made this?" both toggle the panel.
+    var ask = seal.querySelector(".mtg-seal-ask");
+    var flagBtn = seal.querySelector(".mtg-flag-btn");
+    function toggle() {
+      var nowOpen = seal.classList.toggle("open");
+      ask.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+    }
+    ask.addEventListener("click", toggle);
+    flagBtn.addEventListener("click", toggle);
+    seal.querySelector(".mtg-seal-btn").addEventListener("click", toggle);
+
+    // RED PHONE: drop this block into a page with no seal container and it
+    // still lands at the bottom of body exactly like before. Give a page a
+    // <div id="mtgSealContainer"> anywhere and the seal lands there instead,
+    // which is how the landing screen pins it to its own bottom edge rather
+    // than the bottom of the whole document.
+    var sealContainer = document.getElementById("mtgSealContainer") || document.body;
+    sealContainer.appendChild(seal);
+
+  })();
+  </script>
+  <!-- ===================== END CREATOR SEAL ===================== -->
+</body>
+</html>
